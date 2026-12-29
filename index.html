@@ -57,6 +57,7 @@
       border: none;
       background: none;
       color: inherit;
+      touch-action: manipulation;
       transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     button:active { transform: scale(0.97); }
@@ -832,6 +833,25 @@
         return entries;
       }
 
+      function mergeWeightText(rawWeights, fallbackSingleWeight) {
+        var incoming = parseWeightEntries(rawWeights, fallbackSingleWeight);
+        if (!incoming.length) return 0;
+        var byDate = {};
+        (state.bodyWeightLog || []).forEach(function (row) {
+          if (row && row.date && typeof row.weight === 'number') {
+            byDate[row.date] = { date: row.date, weight: roundOneDecimal(row.weight), source: row.source || 'apple-health' };
+          }
+        });
+        incoming.forEach(function (item) {
+          byDate[item.date] = { date: item.date, weight: item.weight, source: 'apple-health' };
+        });
+        state.bodyWeightLog = Object.keys(byDate)
+          .sort()
+          .map(function (k) { return byDate[k]; });
+        saveState();
+        return incoming.length;
+      }
+
       function syncWeightsFromURL() {
         try {
           var url = new URL(window.location.href);
@@ -840,29 +860,16 @@
           var rawSingle = params.get('weight');
           if (!rawWeights && !rawSingle) return;
 
-          var incoming = parseWeightEntries(rawWeights, rawSingle);
-          if (incoming.length) {
-            var byDate = {};
-            (state.bodyWeightLog || []).forEach(function (row) {
-              if (row && row.date && typeof row.weight === 'number') {
-                byDate[row.date] = { date: row.date, weight: roundOneDecimal(row.weight), source: row.source || 'apple-health' };
-              }
-            });
-            incoming.forEach(function (item) {
-              byDate[item.date] = { date: item.date, weight: item.weight, source: 'apple-health' };
-            });
-            state.bodyWeightLog = Object.keys(byDate)
-              .sort()
-              .map(function (k) { return byDate[k]; });
-            saveState();
-            showToast('Synced ' + incoming.length + ' weight ' + (incoming.length === 1 ? 'entry' : 'entries'), 'info');
+          var count = mergeWeightText(rawWeights, rawSingle);
+          if (count > 0) {
+            showToast('Synced ' + count + ' weight ' + (count === 1 ? 'entry' : 'entries'), 'info');
           }
 
           params.delete('weights');
           params.delete('weight');
           var nextSearch = params.toString();
           var cleanUrl = url.pathname + (nextSearch ? '?' + nextSearch : '') + url.hash;
-          window.history.replaceState({}, '', cleanUrl);
+          if (location.protocol === 'http:' || location.protocol === 'https:') { window.history.replaceState({}, '', cleanUrl); }
         } catch (err) {
           console.warn('URL weight sync skipped:', err);
         }
@@ -1173,9 +1180,15 @@
                 '</div>' +
               '</div>' +
               '<div class="card">' +
-                '<div class="card-header"><h2 class="card-title">Body Weight History</h2><span class="badge badge-slate">' + weights.length + ' entries</span></div>' +
+                '<div class="card-header">' +
+                  '<h2 class="card-title">Body Weight History</h2>' +
+                  '<div class="row-wrap" style="gap:6px">' +
+                    '<button type="button" class="btn btn-cyan" style="padding:5px 10px;font-size:11px" data-action="paste-weight">Paste Weight</button>' +
+                    '<span class="badge badge-slate">' + weights.length + ' entries</span>' +
+                  '</div>' +
+                '</div>' +
                 (weights.length === 0
-                  ? '<p class="card-sub">Run your Log Weight shortcut to sync Apple Health entries.</p>'
+                  ? '<p class="card-sub">Run your Log Weight shortcut, then tap Paste Weight.</p>'
                   : '<div class="weight-list">' +
                     weights.slice(0, 8).map(function (w) {
                       return '<div class="weight-row"><span style="color:#94a3b8">' + esc(w.date) + '</span><strong style="color:#fff">' + Number(w.weight).toFixed(1) + ' ' + esc(state.settings.unit) + '</strong></div>';
@@ -1577,6 +1590,31 @@
                 '<button type="button" class="btn btn-danger" data-action="confirm-delete" data-id="' + sid + '">Delete</button>' +
               '</div>'
             );
+          } else if (action === 'paste-weight') {
+            openModal(
+              '<h3 style="margin:0 0 8px;color:#fff;font-size:16px">Paste Weight Data</h3>' +
+              '<p style="margin:0 0 10px;font-size:12px;color:#94a3b8">Paste the output from your Log Weight shortcut (e.g. <code>2026-12-28:170.2</code>).</p>' +
+              '<div class="field"><textarea id="paste-weight-input" class="inp" rows="3" placeholder="2026-12-28:170.2"></textarea></div>' +
+              '<div class="row-wrap" style="justify-content:flex-end">' +
+                '<button type="button" class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+                '<button type="button" class="btn btn-primary" data-action="submit-paste-weight">Save Weight</button>' +
+              '</div>'
+            );
+            setTimeout(function () {
+              var box = document.getElementById('paste-weight-input');
+              if (box) box.focus();
+            }, 50);
+          } else if (action === 'submit-paste-weight') {
+            var inp = document.getElementById('paste-weight-input');
+            var raw = inp ? String(inp.value || '').trim() : '';
+            var saved = mergeWeightText(raw, raw);
+            if (saved > 0) {
+              closeModal();
+              renderOverview();
+              showToast('Synced ' + saved + ' weight ' + (saved === 1 ? 'entry' : 'entries'), 'info');
+            } else {
+              showToast('No valid weights found', 'warn');
+            }
           } else if (action === 'close-modal') {
             closeModal();
           } else if (action === 'confirm-delete') {

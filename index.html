@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HyperTrack v8 — Hypertrophy &amp; Overload Tracker</title>
+  <title>HyperTrack v9 — Hypertrophy &amp; Overload Tracker</title>
   <style>
     :root {
       --bg: #070b12;
@@ -551,7 +551,7 @@
           </svg>
         </div>
         <div class="brand-title">Hyper<span>Track</span></div>
-        <span class="brand-badge">v8 • 3-Ex • 6-Set</span>
+        <span class="brand-badge">v9 • Unlimited Ex • 6-Set</span>
       </div>
 
       <button id="btn-reset" class="icon-btn" type="button" title="Reset Demo Data" aria-label="Reset Demo Data">
@@ -600,16 +600,15 @@
 
       var STORAGE_KEY = 'hypertrack_v8_data';
       var SESSION_SET_TARGET = 6;
-      var MAX_SELECTABLE_EXERCISES = 3;
 
       var MUSCLES = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes', 'Biceps', 'Triceps', 'Core'];
 
       var SCHEDULE = [
-        { key: 'mon', label: 'Mon', title: 'Upper', sub: 'Up to 3 Ex • 6 Sets', dayId: 'upper', soccer: false, isSunday: false },
+        { key: 'mon', label: 'Mon', title: 'Upper', sub: 'Unlimited Ex • 6 Sets', dayId: 'upper', soccer: false, isSunday: false },
         { key: 'tue', label: 'Tue', title: 'Lower', sub: '6 Sets + Soccer', dayId: 'lower', soccer: true, isSunday: false },
-        { key: 'wed', label: 'Wed', title: 'Upper', sub: 'Up to 3 Ex • 6 Sets', dayId: 'upper', soccer: false, isSunday: false },
+        { key: 'wed', label: 'Wed', title: 'Upper', sub: 'Unlimited Ex • 6 Sets', dayId: 'upper', soccer: false, isSunday: false },
         { key: 'thu', label: 'Thu', title: 'Lower', sub: '6 Sets + Soccer', dayId: 'lower', soccer: true, isSunday: false },
-        { key: 'fri', label: 'Fri', title: 'Upper', sub: 'Up to 3 Ex • 6 Sets', dayId: 'upper', soccer: false, isSunday: false },
+        { key: 'fri', label: 'Fri', title: 'Upper', sub: 'Unlimited Ex • 6 Sets', dayId: 'upper', soccer: false, isSunday: false },
         { key: 'sat', label: 'Sat', title: 'Lower', sub: '6 Sets + Soccer', dayId: 'lower', soccer: true, isSunday: false },
         { key: 'sun', label: 'Sun', title: 'Rest / Core', sub: 'Optional recovery', dayId: null, soccer: false, isSunday: true }
       ];
@@ -765,7 +764,7 @@
         state = createDefaultState();
         saveState();
         renderActiveTab();
-        showToast('Reset to fresh v8 demo data', 'info');
+        showToast('Reset to fresh v9 demo data', 'info');
       }
 
       var state = loadState();
@@ -851,7 +850,7 @@
         var selectedIds = state.selectedExercises[mode] || [];
         if (!selectedIds.length) {
           selectedIds = state.exercises.filter(function (e) { return e.dayId === mode; })
-            .slice(0, MAX_SELECTABLE_EXERCISES)
+            .slice(0, 3)
             .map(function (e) { return e.id; });
           state.selectedExercises[mode] = selectedIds;
         }
@@ -1064,8 +1063,8 @@
               '<div class="card">' +
                 '<div class="card-header"><h2 class="card-title">Quick Launch</h2></div>' +
                 '<div class="stack" style="gap:10px">' +
-                  '<button type="button" class="btn btn-primary" style="width:100%;justify-content:space-between" data-action="launch-day" data-day="upper" data-soccer="0"><span>Log Upper</span><span>3 Ex • 6 Sets →</span></button>' +
-                  '<button type="button" class="btn btn-cyan" style="width:100%;justify-content:space-between" data-action="launch-day" data-day="lower" data-soccer="1"><span>Log Lower + Soccer</span><span>3 Ex • 6 Sets →</span></button>' +
+                  '<button type="button" class="btn btn-primary" style="width:100%;justify-content:space-between" data-action="launch-day" data-day="upper" data-soccer="0"><span>Log Upper</span><span>Unlimited Ex • 6 Sets →</span></button>' +
+                  '<button type="button" class="btn btn-cyan" style="width:100%;justify-content:space-between" data-action="launch-day" data-day="lower" data-soccer="1"><span>Log Lower + Soccer</span><span>Unlimited Ex • 6 Sets →</span></button>' +
                 '</div>' +
               '</div>' +
               '<div class="card">' +
@@ -1125,7 +1124,7 @@
 
             '<div style="margin-top:14px">' +
               '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px">' +
-                '<span style="font-size:12px;font-weight:700;color:#cbd5e1">Active Exercises (' + selectedIds.length + '/' + MAX_SELECTABLE_EXERCISES + ' max)</span>' +
+                '<span style="font-size:12px;font-weight:700;color:#cbd5e1">' + selectedIds.length + ' Ex Selected (Unlimited)</span>' +
                 '<button type="button" class="btn btn-secondary" style="padding:5px 10px;font-size:11px" data-action="reset-balance">' + resetLabel + '</button>' +
               '</div>' +
               '<div class="picker-grid">' +
@@ -1350,14 +1349,8 @@
               list.splice(idx, 1);
               showToast('Exercise hidden — entries saved', 'info');
             } else {
-              if (list.length >= MAX_SELECTABLE_EXERCISES) {
-                var removedId = list.shift();
-                var remEx = state.exercises.find(function (x) { return x.id === removedId; });
-                showToast('Swapped out ' + (remEx ? remEx.name : 'oldest') + ' (saved)', 'info');
-              } else {
-                showToast('Exercise added — draft restored', 'info');
-              }
               list.push(exId);
+              showToast('Exercise added — draft restored', 'info');
             }
             state.selectedExercises[day] = list;
             getOrInitDraft(day);
@@ -1365,9 +1358,9 @@
             renderLog();
           } else if (action === 'reset-balance') {
             var dMode = state.activeDayId === 'lower' ? 'lower' : 'upper';
-            var sel = (state.selectedExercises[dMode] || []).slice(0, MAX_SELECTABLE_EXERCISES);
+            var sel = (state.selectedExercises[dMode] || []).slice();
             if (!sel.length) {
-              sel = state.exercises.filter(function (x) { return x.dayId === dMode; }).slice(0, MAX_SELECTABLE_EXERCISES).map(function (x) { return x.id; });
+              sel = state.exercises.filter(function (x) { return x.dayId === dMode; }).slice(0, 3).map(function (x) { return x.id; });
               state.selectedExercises[dMode] = sel;
             }
             var rDist = getBalancedDist(sel.length);
